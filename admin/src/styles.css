@@ -55,22 +55,57 @@ h1, h2, p { margin: 0; }
 }
 
 .brand { font-weight: 700; font-size: 20px; }
-.brand-lg { font-size: 28px; text-align: center; }
 .brand-tag { color: var(--primary); }
 
-/* Login: degradê de fundo + folha branca, como a LoginScreen */
-.login-screen {
-  background: linear-gradient(180deg, var(--gradient-start), var(--gradient-end));
+/* Login: faixa ilustrada no topo (assets/login-bg.svg) e card branco à direita */
+.login-page { position: relative; min-height: 100vh; background: var(--surface); }
+.login-hero {
+  height: clamp(260px, 50vh, 420px);
+  padding: 0 40px;
+  display: flex;
+  align-items: center; /* texto no meio da faixa */
+  background: var(--gradient-end) url('./assets/login-bg.svg') center top / cover no-repeat;
 }
+.login-welcome { max-width: 680px; color: var(--on-gradient); }
+.login-welcome h1 { font-size: 30px; font-weight: 700; margin-bottom: 8px; }
+.login-welcome p { font-size: 16px; color: var(--on-gradient); }
 .login-card {
-  width: 100%;
-  max-width: 400px;
+  position: absolute;
+  /* centralizado na altura da tela (card tem ~450px); nunca cola no topo */
+  top: max(40px, calc(50vh - 225px));
+  right: 55px;
+  width: 420px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  justify-content: center;
+  gap: 20px;
+  padding: 44px 40px;
+  border-radius: 30px;
+  background: var(--surface);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
 }
-.login-card > .muted { text-align: center; margin-bottom: 8px; }
+.login-title { font-size: 32px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+.login-subtitle { font-size: 17px; color: var(--text-secondary); }
+.login-card .field { font-size: 15px; gap: 8px; }
+.login-card .field input { min-height: 54px; font-size: 16px; border-radius: 14px; }
+.login-card .btn-primary { min-height: 52px; font-size: 16px; border-radius: 999px; margin-top: 12px; }
+
+/* Telas estreitas: o card desce para baixo do texto, centralizado */
+@media (max-width: 860px) {
+  .login-hero { height: 300px; padding: 0 24px 110px; }
+  .login-card {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: auto;
+    min-height: 0;
+    max-width: 400px;
+    margin: -110px auto 32px;
+  }
+}
+@media (max-width: 440px) {
+  .login-card { margin: -110px 16px 32px; padding: 28px 22px; }
+}
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--text-secondary); }
 .field input {
   font: inherit;
