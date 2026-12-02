@@ -29,6 +29,7 @@ cp .env.example .env
 | `SUPABASE_JWT_SECRET` | Settings → API → JWT Secret → Reveal |
 | `SUPABASE_STORAGE_BUCKET` | Nome do bucket de áudio (ex.: `audio`) |
 | `FRONTEND_URL` | URL do app Expo — use `*` em desenvolvimento |
+| `ADMIN_FRONTEND_URL` | Origens do painel admin, separadas por vírgula (padrão: `http://localhost:5173`). Nunca `*` |
 | `STRIPE_SECRET_KEY` | Stripe → Developers → API keys → Secret key (**modo de teste**, `sk_test_...`). Opcional: sem ela as rotas de pagamento respondem 503 |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` do `stripe listen` (local) ou do endpoint de webhook criado no Stripe (Render) |
 | `API_PUBLIC_URL` | URL pública deste backend (ex.: `https://motus-dm29.onrender.com`), usada no retorno do checkout |
@@ -42,10 +43,15 @@ migrations/001_add_is_premium_columns.sql
 migrations/002_add_updated_at_columns.sql
 migrations/003_make_optional_columns_nullable.sql
 migrations/004_add_consent_columns.sql
+migrations/005_add_admin_users.sql
+migrations/006_add_admin_audit_log.sql
 migrations/007_add_premium_subscriptions.sql
+migrations/008_add_reports_status.sql
+migrations/009_create_user_sessions.sql
+migrations/010_add_sessions_is_active.sql
+migrations/011_add_metrics_indexes.sql
 ```
 
-(005 e 006 são do painel admin, na branch `feature`.)
 
 Veja [migrations/README.md](migrations/README.md) para detalhes.
 
@@ -93,6 +99,28 @@ Se o login/cadastro só funciona no celular de uma pessoa específica da equipe,
 | POST | `/api/auth/login` | — | Autentica usuário |
 | PATCH | `/api/exercises/progress/mark-today` | Bearer token | Marca dia do exercício semanal |
 | GET | `/api/sessions/:id` | Bearer token | Retorna sessão de áudio |
+| GET | `/api/admin/me` | Bearer token + admin | Confirma acesso ao painel e retorna o papel |
+| GET | `/api/admin/metrics/overview` | Bearer token + admin | KPIs gerais + crescimento de usuários (30 dias) |
+| GET | `/api/admin/metrics/engagement?range=7d\|30d\|90d` | Bearer token + admin | DAU/WAU/MAU, média de dias marcados, sessões por dia |
+| GET | `/api/admin/users?search=&page=&pageSize=` | Bearer token + admin | Lista paginada de usuários (busca por nome/email) |
+| GET | `/api/admin/users/:id` | Bearer token + admin | Perfil, últimas sessões e progresso semanal |
+| PATCH | `/api/admin/users/:id` | Bearer token + admin | Libera/remove o premium do painel (via `premium_subscriptions`) e altera `has_seen_tutus` (gera audit log) |
+| GET / POST | `/api/admin/content/sessions` | Bearer token + admin | Lista (com conclusões) / cria sessão de áudio |
+| PATCH / DELETE | `/api/admin/content/sessions/:id` | Bearer token + admin | Edita / desativa sessão (DELETE é soft delete) |
+| POST | `/api/admin/content/sessions/upload-url` | Bearer token + admin | Prepara upload direto do áudio para o Storage |
+| GET | `/api/admin/content/sessions/:id/audio-url` | Bearer token + admin | URL para ouvir o áudio no painel |
+| GET / POST | `/api/admin/content/categories` | Bearer token + admin | Lista / cria categoria da Home |
+| PATCH / DELETE | `/api/admin/content/categories/:id` | Bearer token + admin | Edita / exclui categoria (409 se tiver sessões) |
+| GET / POST | `/api/admin/content/challenges` | Bearer token + admin | Lista (com participantes) / cria exercício semanal |
+| PATCH / DELETE | `/api/admin/content/challenges/:id` | Bearer token + admin | Edita / desativa exercício (DELETE é soft delete) |
+| GET | `/api/admin/metrics/content` | Bearer token + admin | Sessões mais concluídas e conclusões por categoria |
+| GET | `/api/admin/metrics/challenges` | Bearer token + admin | Participantes e média de dias por exercício |
+| GET | `/api/admin/metrics/premium?from=&to=` | Bearer token + admin | Assinantes ativos, pagantes × liberados, MRR e churn no período |
+| GET | `/api/admin/reports?status=&page=` | Bearer token + admin | Fila de relatos com contagem por status |
+| PATCH | `/api/admin/reports/:id` | Bearer token + admin | Muda o status (`open` / `in_progress` / `resolved`) |
+| GET / POST | `/api/admin/admins` | Bearer token + **superadmin** | Lista / concede acesso ao painel (`{ email, role }`) |
+| DELETE | `/api/admin/admins/:userId` | Bearer token + **superadmin** | Revoga acesso (não permite revogar a si mesmo) |
+| GET | `/api/admin/audit-log?action=&page=` | Bearer token + **superadmin** | Histórico de ações do painel (somente leitura) |
 | GET | `/api/premium/status` | Bearer token | Status premium e assinatura ativa |
 | POST | `/api/billing/checkout` | Bearer token | Cria o checkout do Stripe (`{ plan: 'monthly' \| 'annual', return_url? }`) |
 | POST | `/api/billing/cancel` | Bearer token | Cancela a assinatura ao fim do período pago |

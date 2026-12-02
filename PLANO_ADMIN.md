@@ -3,6 +3,18 @@
 > **Versão 1.0** · Elaborado em 02/10/2026
 > Documento complementar ao [PLANO_BACKEND.md](./PLANO_BACKEND.md) — assume o backend Express + Supabase já existente em `backend/`.
 
+> **Status (06/11/2026): Fases 1 a 5 implementadas** na branch `feature`. Para colocar em produção, siga o [DEPLOY_ADMIN.md](./DEPLOY_ADMIN.md).
+>
+> Diferenças em relação a este plano:
+> - `completion_rate_by_category` virou `completions_by_category`: o app só grava `user_sessions` ao concluir, então a taxa seria sempre 100%.
+> - A tabela `user_sessions` não existia no banco (o app gravava nela e falhava em silêncio): criada na migration `009_create_user_sessions.sql`; os índices foram para a `011`.
+> - No banco real, `sessions.id`, `weekly_challenges.id` e `reports.id` são `bigint` (o PLANO_BACKEND diz `uuid`); usuários e categorias são `uuid`. O backend valida cada id conforme a tabela (`isValidId`).
+> - Nova migration `010_add_sessions_is_active.sql`: `sessions` não tinha `is_active`, necessário para o soft delete. O app (CategoryScreen) passou a mostrar só sessões ativas.
+> - Upload de áudio pelo painel (não previsto): o navegador envia direto ao Storage com URL assinada pelo backend e grava a URL pública em `audio_url`, que é o que o app toca.
+> - As migrations do painel são 005, 006 e 008–011; a 007 é a de premium (`PLANO_PREMIUM.md`). Ativar/remover premium no painel usa o `premiumService` (liberação `source = admin`), nunca grava `is_premium` direto.
+> - Estilo em CSS puro (sem Tailwind), com a paleta e a fonte do app; hospedagem como Static Site no Render.
+> - Telefone e data de nascimento não são expostos ao painel (minimização LGPD).
+
 ---
 
 ## SUMÁRIO
@@ -465,7 +477,7 @@ admin/
 - Página `Reports` + tela de visualização do `admin_audit_log` (somente leitura, para `superadmin`).
 - Gestão de administradores (`/api/admin/admins`) + página `Admins`.
 - Restringir CORS (`ADMIN_FRONTEND_URL`), revisar rate limiting.
-- Deploy: backend (se ainda não estiver hospedado) em Render/Railway/Fly.io; painel como estático em Vercel/Netlify.
+- Deploy: backend (se ainda não estiver hospedado) em Render/Railway/Fly.io; painel como Static Site no Render (mesma conta do backend; ver `admin/README.md`).
 - **Critério de conclusão:** painel completo em produção, acesso restrito, nenhum secret exposto no bundle do frontend.
 
 ---
