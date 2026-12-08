@@ -113,7 +113,7 @@ export default function Reports() {
 
       <div className="report-list">
         {data?.items.map((r) => <ReportCard key={r.id} report={r} />)}
-        {data && data.items.length === 0 && <p className="muted table-empty">Nenhum relato aqui. 🎉</p>}
+        {data && data.items.length === 0 && <p className="muted table-empty">Nenhum relato aqui.</p>}
       </div>
 
       {data && data.total > 0 && (

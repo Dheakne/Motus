@@ -25,7 +25,6 @@ export default function Overview() {
         <KpiCard
           label="Novos nos últimos 7 dias"
           value={data ? formatNumber(data.new_users_7d) : null}
-          hint={data ? `${formatNumber(data.new_users_24h)} em 24h · ${formatNumber(data.new_users_30d)} em 30 dias` : undefined}
           loading={isPending}
         />
         <KpiCard
@@ -74,7 +73,7 @@ export default function Overview() {
           value={p ? formatCents(p.mrr_cents) : null}
           hint={
             p
-              ? `${formatNumber(p.new_subscriptions)} novas · ${formatNumber(p.cancellations)} encerradas · churn ${formatPercent(p.churn_rate)}`
+              ? `${formatNumber(p.new_subscriptions)} ${p.new_subscriptions === 1 ? 'nova' : 'novas'} · ${formatNumber(p.cancellations)} ${p.cancellations === 1 ? 'encerrada' : 'encerradas'}`
               : undefined
           }
           loading={premium.isPending}

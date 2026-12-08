@@ -19,7 +19,10 @@ export const getOverview = () => apiFetch<OverviewMetrics>('/api/admin/metrics/o
 export type EngagementRange = '7d' | '30d' | '90d';
 
 export interface EngagementMetrics {
-  range: EngagementRange;
+  range: EngagementRange | 'custom';
+  /** Primeiro e último dia da série ("YYYY-MM-DD") */
+  from: string;
+  to: string;
   dau: Array<{ day: string; active_users: number }>;
   wau: number;
   mau: number;
@@ -29,8 +32,13 @@ export interface EngagementMetrics {
   sessions_completed_by_day: Array<{ day: string; count: number }>;
 }
 
-export const getEngagement = (range: EngagementRange) =>
-  apiFetch<EngagementMetrics>(`/api/admin/metrics/engagement?range=${range}`);
+/** Período fixo (7/30/90 dias) ou personalizado (datas "YYYY-MM-DD") */
+export type EngagementPeriod = { range: EngagementRange } | { from: string; to: string };
+
+export const getEngagement = (period: EngagementPeriod) => {
+  const query = 'range' in period ? `range=${period.range}` : `from=${period.from}&to=${period.to}`;
+  return apiFetch<EngagementMetrics>(`/api/admin/metrics/engagement?${query}`);
+};
 
 export interface PremiumMetrics {
   period: { from: string; to: string };

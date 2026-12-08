@@ -33,6 +33,28 @@ exports.lastNDays = (days, now = new Date()) => {
 };
 
 /**
+ * Lista os dias de um período fechado (from e to inclusos) como "YYYY-MM-DD".
+ * @param {string} fromKey - "YYYY-MM-DD"
+ * @param {string} toKey - "YYYY-MM-DD"
+ * @returns {string[]}
+ */
+exports.dayRange = (fromKey, toKey) => {
+  const keys = [];
+  const end = new Date(`${toKey}T12:00:00Z`).getTime();
+  for (let t = new Date(`${fromKey}T12:00:00Z`).getTime(); t <= end; t += DAY_MS) {
+    keys.push(new Date(t).toISOString().slice(0, 10));
+  }
+  return keys;
+};
+
+/**
+ * Início do dia (00:00 em São Paulo, UTC-3) como timestamp ISO.
+ * @param {string} dayKey - "YYYY-MM-DD"
+ * @returns {string}
+ */
+exports.dayStartIso = (dayKey) => new Date(`${dayKey}T00:00:00-03:00`).toISOString();
+
+/**
  * Timestamp ISO de N dias atrás.
  * @param {number} days
  * @param {Date} [now]
