@@ -55,22 +55,57 @@ h1, h2, p { margin: 0; }
 }
 
 .brand { font-weight: 700; font-size: 20px; }
-.brand-lg { font-size: 28px; text-align: center; }
 .brand-tag { color: var(--primary); }
 
-/* Login: degradê de fundo + folha branca, como a LoginScreen */
-.login-screen {
-  background: linear-gradient(180deg, var(--gradient-start), var(--gradient-end));
+/* Login: faixa ilustrada no topo (assets/login-bg.svg) e card branco à direita */
+.login-page { position: relative; min-height: 100vh; background: var(--surface); }
+.login-hero {
+  height: clamp(260px, 50vh, 420px);
+  padding: 0 40px;
+  display: flex;
+  align-items: center; /* texto no meio da faixa */
+  background: var(--gradient-end) url('./assets/login-bg.svg') center top / cover no-repeat;
 }
+.login-welcome { max-width: 680px; color: var(--on-gradient); }
+.login-welcome h1 { font-size: 30px; font-weight: 700; margin-bottom: 8px; }
+.login-welcome p { font-size: 16px; color: var(--on-gradient); }
 .login-card {
-  width: 100%;
-  max-width: 400px;
+  position: absolute;
+  /* centralizado na altura da tela (card tem ~450px); nunca cola no topo */
+  top: max(40px, calc(50vh - 225px));
+  right: 55px;
+  width: 420px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  justify-content: center;
+  gap: 20px;
+  padding: 44px 40px;
+  border-radius: 30px;
+  background: var(--surface);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
 }
-.login-card > .muted { text-align: center; margin-bottom: 8px; }
+.login-title { font-size: 32px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+.login-subtitle { font-size: 17px; color: var(--text-secondary); }
+.login-card .field { font-size: 15px; gap: 8px; }
+.login-card .field input { min-height: 54px; font-size: 16px; border-radius: 14px; }
+.login-card .btn-primary { min-height: 52px; font-size: 16px; border-radius: 999px; margin-top: 12px; }
+
+/* Telas estreitas: o card desce para baixo do texto, centralizado */
+@media (max-width: 860px) {
+  .login-hero { height: 300px; padding: 0 24px 110px; }
+  .login-card {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: auto;
+    min-height: 0;
+    max-width: 400px;
+    margin: -110px auto 32px;
+  }
+}
+@media (max-width: 440px) {
+  .login-card { margin: -110px 16px 32px; padding: 28px 22px; }
+}
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--text-secondary); }
 .field input {
   font: inherit;
@@ -239,6 +274,12 @@ h1, h2, p { margin: 0; }
 }
 .tab.is-active { background: var(--primary); color: #fff; }
 
+/* Período personalizado (Engajamento) */
+.period-picker { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin: -4px 0 16px; }
+.period-field { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text-secondary); }
+.period-field .input { min-height: 42px; width: auto; }
+.period-picker .form-error { margin: 0; }
+
 /* Tabelas */
 .table-wrap { overflow-x: auto; border-radius: 14px; background: var(--card); margin-bottom: 16px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -326,7 +367,6 @@ h1, h2, p { margin: 0; }
 .form-check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text); }
 .form-check input { width: 18px; height: 18px; accent-color: var(--primary); }
 .form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
-.warning-note { font-size: 13px; background: #fff4e0; color: #8a5300; padding: 10px 12px; border-radius: 10px; }
 
 @media (max-width: 640px) {
   .topbar { padding: 16px 16px 48px; }
@@ -342,12 +382,6 @@ h1, h2, p { margin: 0; }
 .audio-preview audio { width: 100%; }
 .danger-link { color: var(--danger); }
 .btn-link:disabled { opacity: 0.5; cursor: default; }
-.warn-text { color: #8a5300; }
-.color-field { display: flex; align-items: center; gap: 10px; }
-.color-field input[type='color'] { width: 44px; height: 44px; border: none; border-radius: 12px; padding: 0; background: none; cursor: pointer; }
-.color-field .input { flex: 1; }
-.color-cell { display: inline-flex; align-items: center; gap: 8px; }
-.color-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--divider); }
 
 /* Relatos */
 .report-list { display: grid; gap: 12px; margin-bottom: 16px; }

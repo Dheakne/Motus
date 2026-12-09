@@ -92,33 +92,6 @@ export function readAudioMinutes(file: File): Promise<number | null> {
   });
 }
 
-// ─── Categorias ──────────────────────────────────────────────────────
-
-export interface Category {
-  id: string;
-  title: string;
-  /** Rótulo do card na Home (ex.: "Áudio") */
-  description: string;
-  color: string;
-  icon_emoji: string;
-  order: number;
-  created_at: string;
-  sessions_count: number;
-}
-
-export type CategoryInput = Pick<Category, 'title' | 'description' | 'color' | 'icon_emoji' | 'order'>;
-
-export const listCategories = () => apiFetch<Category[]>('/api/admin/content/categories');
-
-export const createCategory = (input: CategoryInput) =>
-  apiSend<Category>('/api/admin/content/categories', 'POST', input);
-
-export const updateCategory = (id: string, changes: Partial<CategoryInput>) =>
-  apiSend<Category>(`/api/admin/content/categories/${id}`, 'PATCH', changes);
-
-export const deleteCategory = (id: string) =>
-  apiSend<{ id: string }>(`/api/admin/content/categories/${id}`, 'DELETE');
-
 // ─── Exercícios semanais ─────────────────────────────────────────────
 
 export interface Challenge {

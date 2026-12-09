@@ -4,6 +4,8 @@ jest.mock('../src/config/supabase', () => ({}));
 const {
   toDayKey,
   lastNDays,
+  dayRange,
+  dayStartIso,
   countByDay,
   distinctUsersByDay,
   distinctUsersSince,
@@ -17,6 +19,15 @@ describe('metricsUtils', () => {
     // 02:00 UTC de 10/09 ainda é 09/09 em São Paulo
     expect(toDayKey('2026-09-10T02:00:00Z')).toBe('2026-09-09');
     expect(toDayKey('2026-09-10T03:00:00Z')).toBe('2026-09-10');
+  });
+
+  it('dayRange lista os dias do período, inclusive na virada de mês', () => {
+    expect(dayRange('2026-10-30', '2026-11-02')).toEqual(['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02']);
+    expect(dayRange('2026-11-05', '2026-11-05')).toEqual(['2026-11-05']);
+  });
+
+  it('dayStartIso é meia-noite em São Paulo', () => {
+    expect(dayStartIso('2026-11-05')).toBe('2026-11-05T03:00:00.000Z');
   });
 
   it('lastNDays devolve N dias em ordem crescente terminando hoje', () => {

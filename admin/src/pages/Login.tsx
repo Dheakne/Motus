@@ -41,12 +41,17 @@ export default function Login() {
   }
 
   return (
-    <div className="center-screen login-screen">
-      <form className="card login-card" onSubmit={handleSubmit}>
-        <h1 className="brand brand-lg">
-          Motus <span className="brand-tag">Admin</span>
-        </h1>
-        <p className="muted">Acesso restrito à equipe Motus.</p>
+    <div className="login-page">
+      <header className="login-hero">
+        <div className="login-welcome">
+          <h1>Bem vindo !</h1>
+          <p>Entre para acompanhar como o Motus está cuidando das pessoas.</p>
+        </div>
+      </header>
+
+      <form className="login-card" onSubmit={handleSubmit}>
+        <h2 className="login-title">Login</h2>
+        <p className="login-subtitle">Insira suas credenciais para acessar.</p>
 
         <label className="field">
           <span>Email</span>

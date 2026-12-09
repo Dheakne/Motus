@@ -3,6 +3,8 @@ const logger = require('../../utils/logger');
 const { countRows, fetchAll } = require('../../utils/adminQuery');
 const {
   lastNDays,
+  dayRange,
+  dayStartIso,
   daysAgoIso,
   countByDay,
   distinctUsersByDay,
@@ -94,14 +96,18 @@ const RANGES = { '7d': 7, '30d': 30, '90d': 90 };
  * Engajamento no período: DAU, WAU/MAU, média de dias marcados na semana atual
  * e sessões concluídas por dia.
  * Usuário "ativo" = concluiu uma sessão de áudio ou marcou um dia do exercício semanal.
- * @param {string} range - '7d' | '30d' | '90d' (padrão 30d)
+ * WAU/MAU e a semana atual são sempre relativos a hoje; o período muda só as séries por dia.
+ * @param {string} range - '7d' | '30d' | '90d' (padrão 30d); ignorado se houver período
+ * @param {{ from: string, to: string }} [period] - Período personalizado ("YYYY-MM-DD", já validado)
  * @returns {Promise<object>}
  */
-exports.getEngagement = async (range) => {
-  const rangeKey = RANGES[range] ? range : '30d';
-  const days = RANGES[rangeKey];
-  // Busca ao menos 30 dias para calcular o MAU mesmo no filtro de 7 dias
-  const since = daysAgoIso(Math.max(days, 30));
+exports.getEngagement = async (range, period) => {
+  const rangeKey = period ? 'custom' : RANGES[range] ? range : '30d';
+  const dayKeys = period ? dayRange(period.from, period.to) : lastNDays(RANGES[rangeKey]);
+  // Busca desde o início do período, e ao menos 30 dias para calcular o MAU
+  const periodStart = dayStartIso(dayKeys[0]);
+  const mauStart = daysAgoIso(30);
+  const since = periodStart < mauStart ? periodStart : mauStart;
 
   const [sessions, progressUpdates, currentWeek] = await Promise.all([
     fetchAll(() =>
@@ -132,10 +138,11 @@ exports.getEngagement = async (range) => {
     ...sessions.map((r) => ({ user_id: r.user_id, at: r.completed_at })),
     ...progressUpdates.map((r) => ({ user_id: r.user_id, at: r.updated_at })),
   ];
-  const dayKeys = lastNDays(days);
 
   return {
     range: rangeKey,
+    from: dayKeys[0],
+    to: dayKeys[dayKeys.length - 1],
     dau: distinctUsersByDay(dayKeys, events),
     wau: distinctUsersSince(events, daysAgoIso(7)),
     mau: distinctUsersSince(events, daysAgoIso(30)),
