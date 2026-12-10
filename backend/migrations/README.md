@@ -15,6 +15,7 @@ Execute cada arquivo em ordem no **Supabase SQL Editor** (painel do projeto → 
 | `009_create_user_sessions.sql` | Cria `user_sessions` (sessões de áudio concluídas), com RLS para cada usuário gravar e ler só as próprias. O app já gravava nela, mas a tabela não existia |
 | `010_add_sessions_is_active.sql` | Adiciona `is_active` em `sessions` (padrão `true`) para desativar sessões pelo painel sem apagar histórico. **Rodar antes** de publicar a versão do app que filtra por `is_active` |
 | `011_add_metrics_indexes.sql` | Índices por data para as métricas do painel (crescimento, ativos por dia, sessões por dia). Só cria índices. Depende da 009 |
+| `012_create_user_reminders.sql` | Cria `user_reminders` (lembretes do RF-008: tipo, horário e dias da semana), com RLS para cada usuário gerenciar só os próprios e trigger que limita a 5 por pessoa. **Rodar antes** de publicar a versão do app com a tela de Lembretes |
 
 ## Como executar
 

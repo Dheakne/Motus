@@ -138,6 +138,12 @@ export default function DrawerMenu({
           />
           <View style={styles.divider} />
           <DrawerItem
+            icon={<Ionicons name="notifications-outline" size={20} color="#535353" />}
+            label="Lembretes"
+            onPress={() => navigate("Reminders")}
+          />
+          <View style={styles.divider} />
+          <DrawerItem
             icon={<FlagIcon size={20} color="#535353" />}
             label="Reportar um problema"
             onPress={() => navigate("ReportProblem")}

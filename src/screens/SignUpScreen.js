@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { register } from "../api/authApi";
 import { BackIcon, EyeIcon, EyeOffIcon } from "../components/Icons";
+import { birthDateError } from "../utils/birthDate";
 
 /**
  * Aplica a máscara DD/MM/AAAA enquanto o usuário digita.
@@ -45,6 +46,13 @@ export default function SignUpScreen({ navigation }) {
       return;
     }
 
+    // RNE-015: data obrigatória e idade mínima de 18 anos
+    const dateError = birthDateError(birthDate);
+    if (dateError) {
+      Alert.alert("Erro no cadastro", dateError);
+      return;
+    }
+
     setLoading(true);
     try {
       await register({
@@ -53,7 +61,7 @@ export default function SignUpScreen({ navigation }) {
         name,
         lastName,
         phone: phone || undefined,
-        birthDate: birthDate || undefined,
+        birthDate,
         consent_terms: acceptedTerms,
         consent_health_data: acceptedHealth,
       });
@@ -64,7 +72,9 @@ export default function SignUpScreen({ navigation }) {
           ? "Este email já está cadastrado"
           : err.error === "INVALID_BIRTH_DATE"
             ? "Data de nascimento inválida. Use o formato DD/MM/AAAA"
-            : err.message || "Erro ao criar conta";
+            : err.error === "UNDERAGE"
+              ? "O Motus é destinado a pessoas com 18 anos ou mais"
+              : err.message || "Erro ao criar conta";
       Alert.alert("Erro no cadastro", msg);
     } finally {
       setLoading(false);

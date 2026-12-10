@@ -9,7 +9,6 @@ import { EyeIcon, EyeOffIcon } from "../components/Icons";
 import {
   ActivityIndicator,
   Alert,
-  SafeAreaView,
   ScrollView,
   Share,
   StyleSheet,
@@ -18,7 +17,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "../services/supabase";
+import { birthDateError as getBirthDateError } from "../utils/birthDate";
 import { convertToSQLDate } from "../utils/dateFormat";
 
 export default function EditProfileScreen({ navigation }) {
@@ -92,32 +93,17 @@ export default function EditProfileScreen({ navigation }) {
     return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
   }
 
-  function isValidBirthDate(dateString) {
-    if (!dateString) return true;
-    const digits = dateString.replace(/\D/g, "");
-    if (digits.length !== 8) return false;
-    const day = parseInt(digits.substring(0, 2), 10);
-    const month = parseInt(digits.substring(2, 4), 10);
-    const year = parseInt(digits.substring(4, 8), 10);
-    if (day < 1 || day > 31) return false;
-    if (month < 1 || month > 12) return false;
-    if (year < 1900 || year > new Date().getFullYear()) return false;
-    const d = new Date(year, month - 1, day);
-    return (
-      d.getFullYear() === year &&
-      d.getMonth() === month - 1 &&
-      d.getDate() === day
-    );
-  }
-
   async function handleSave() {
     if (!name.trim()) {
       Alert.alert("Erro", "O nome é obrigatório");
       return;
     }
 
-    if (!isValidBirthDate(birthDate)) {
-      setBirthDateError("Data de nascimento inválida");
+    // RNE-015: a data continua obrigatória e com 18 anos ou mais no perfil,
+    // para a regra do cadastro não ser contornada pela edição
+    const dateError = getBirthDateError(birthDate);
+    if (dateError) {
+      setBirthDateError(dateError);
       return;
     }
     setBirthDateError("");
@@ -206,7 +192,7 @@ export default function EditProfileScreen({ navigation }) {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
             <LinearGradient
               colors={["#13E698", "#74B8DE"]}
               start={{ x: 0, y: 0 }}

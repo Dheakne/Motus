@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { markTodayExercise } from '../api/exerciseApi';
 import { supabase } from '../services/supabase';
 import { DAY_COLUMNS } from '../utils/dayColumns';
 import { getWeekStart } from '../utils/weekStart';
@@ -20,6 +21,7 @@ export function useWeeklyChallenge() {
   const [hasChosen, setHasChosen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [marking, setMarking] = useState(false);
 
   const todayColumn = DAY_COLUMNS[new Date().getDay()];
   const completedCount = Object.values(progress).filter(Boolean).length;
@@ -84,43 +86,65 @@ export function useWeeklyChallenge() {
     }
   }
 
-  async function toggleToday() {
+  // Marca o dia de hoje pelo backend (Seções 20 e 22.2). Cada dia só pode ser
+  // marcado uma vez (RNE-007) e só o dia de hoje (RNE-008): não há desmarcar.
+  async function markToday() {
     if (!userId) {
-      setError('Faça login para marcar o desafio.');
+      setError('Faça login para marcar o exercício.');
       return;
     }
     if (!challengeId) {
-      setError('Nenhum desafio ativo no momento.');
+      setError('Nenhum exercício escolhido nesta semana.');
       return;
     }
+    if (progress[todayColumn] || marking) return;
 
-    const weekStart = getWeekStart();
     const snapshot = progress;
-    const nextProgress = { ...progress, [todayColumn]: !progress[todayColumn] };
-
-    setProgress(nextProgress);
+    // Atualiza na hora; o servidor pode demorar se estiver "acordando" (Render)
+    setProgress({ ...progress, [todayColumn]: true });
     setError(null);
+    setMarking(true);
 
-    const { error: upsertErr } = await supabase
-      .from('user_challenge_progress')
-      .upsert(
-        {
-          user_id: userId,
-          challenge_id: challengeId,
-          week_start: weekStart,
-          ...nextProgress,
-        },
-        { onConflict: 'user_id,challenge_id,week_start' }
-      );
-
-    if (upsertErr) {
-      console.error('[useWeeklyChallenge] upsert error:', upsertErr);
+    try {
+      const data = await markTodayExercise();
+      const row = data?.progress;
+      if (row) {
+        setProgress({
+          monday: !!row.monday,
+          tuesday: !!row.tuesday,
+          wednesday: !!row.wednesday,
+          thursday: !!row.thursday,
+          friday: !!row.friday,
+          saturday: !!row.saturday,
+          sunday: !!row.sunday,
+        });
+      }
+    } catch (err) {
+      // Já marcado (ex.: em outro aparelho): o dia fica marcado
+      if (err?.error === 'ALREADY_MARKED') return;
+      console.error('[useWeeklyChallenge] mark-today error:', err);
       setProgress(snapshot);
-      setError(upsertErr.message || 'Não foi possível salvar. Tente novamente.');
-    } else {
-      setHasChosen(true);
+      setError(
+        err?.error === 'NO_ACTIVE_EXERCISE'
+          ? 'Escolha um exercício para esta semana antes de marcar.'
+          : 'Não foi possível marcar. Verifique sua conexão e tente novamente.'
+      );
+    } finally {
+      setMarking(false);
     }
   }
 
-  return { progress, todayColumn, completedCount, toggleToday, hasChosen, loading, error };
+  const todayDone = !!progress[todayColumn];
+
+  return {
+    progress,
+    todayColumn,
+    todayDone,
+    completedCount,
+    markToday,
+    marking,
+    hasChosen,
+    loading,
+    error,
+  };
 }

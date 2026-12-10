@@ -61,6 +61,8 @@ describe('POST /api/auth/login', () => {
 
 describe('POST /api/auth/register', () => {
   const newEmail = `register_test_${Date.now()}@motus-test.com`;
+  // RNE-006: o cadastro exige os dois consentimentos
+  const CONSENT = { consent_terms: true, consent_health_data: true };
   let createdUserId;
 
   afterAll(async () => {
@@ -75,6 +77,7 @@ describe('POST /api/auth/register', () => {
       lastName: 'Silva',
       phone: '11999999999',
       birthDate: '15/01/1990',
+      ...CONSENT,
     });
 
     expect(res.status).toBe(201);
@@ -91,6 +94,7 @@ describe('POST /api/auth/register', () => {
       name: 'Carlos',
       lastName: 'Porto',
       birthDate: '99/99/9999',
+      ...CONSENT,
     });
 
     expect(res.status).toBe(400);
@@ -103,5 +107,76 @@ describe('POST /api/auth/register', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe('VALIDATION_ERROR');
+  });
+
+  it('400 — sem data de nascimento (RNE-015)', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      email: `no_date_${Date.now()}@motus-test.com`,
+      password: 'senha123',
+      name: 'Ana',
+      lastName: 'Souza',
+      ...CONSENT,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('VALIDATION_ERROR');
+  });
+
+  it('400 — menor de 18 anos não conclui o cadastro (RNE-015)', async () => {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const res = await request(app).post('/api/auth/register').send({
+      email: `underage_${Date.now()}@motus-test.com`,
+      password: 'senha123',
+      name: 'Ana',
+      lastName: 'Souza',
+      birthDate: `${dd}/${mm}/${now.getFullYear() - 17}`,
+      ...CONSENT,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('UNDERAGE');
+  });
+
+  it('400 — sem aceite dos Termos (RNE-006)', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      email: `no_terms_${Date.now()}@motus-test.com`,
+      password: 'senha123',
+      name: 'Ana',
+      lastName: 'Souza',
+      birthDate: '15/01/1990',
+      consent_terms: false,
+      consent_health_data: true,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('VALIDATION_ERROR');
+  });
+
+  it('400 — sem consentimento de dados de saúde (RNE-006)', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      email: `no_health_${Date.now()}@motus-test.com`,
+      password: 'senha123',
+      name: 'Ana',
+      lastName: 'Souza',
+      birthDate: '15/01/1990',
+      consent_terms: true,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('ageOn (RNE-015)', () => {
+  const { ageOn } = require('../src/services/authService');
+
+  it('faz 18 anos exatamente hoje', () => {
+    expect(ageOn(new Date(2008, 11, 2), new Date(2026, 11, 2))).toBe(18);
+  });
+
+  it('véspera do aniversário de 18 anos ainda tem 17', () => {
+    expect(ageOn(new Date(2008, 11, 3), new Date(2026, 11, 2))).toBe(17);
   });
 });

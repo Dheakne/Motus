@@ -11,7 +11,6 @@ import {
   Animated,
   Easing,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +18,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   cancelSubscription,
   createCheckout,
@@ -175,7 +175,7 @@ export default function PlansScreen({ navigation }) {
   const subscription = status?.subscription;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <LinearGradient
         colors={["#13E698", "#74B8DE"]}
         start={{ x: 0, y: 0 }}

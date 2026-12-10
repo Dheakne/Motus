@@ -7,13 +7,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { BackIcon } from "../components/Icons";
 import { usePremium } from "../hooks/usePremium";
 import { supabase } from "../services/supabase";
@@ -164,7 +164,7 @@ export default function ExerciseListScreen({ navigation }) {
 
   if (loading || premiumLoading) {
     return (
-      <SafeAreaView style={[styles.safeArea, styles.loadingContainer]}>
+      <SafeAreaView edges={["top", "left", "right"]} style={[styles.safeArea, styles.loadingContainer]}>
         <ActivityIndicator size="large" color="#FFFFFF" />
       </SafeAreaView>
     );
@@ -172,7 +172,7 @@ export default function ExerciseListScreen({ navigation }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
         <LinearGradient
           colors={["#13E698", "#74B8DE"]}
           start={{ x: 0, y: 0 }}
@@ -417,7 +417,8 @@ const styles = StyleSheet.create({
     fontFamily: "Whyte-Medium",
     color: "#1066E7",
     marginLeft: 4,
-     lineHeight: 20,
+    lineHeight: 24,
+    includeFontPadding: false,
   },
   sectionTitle: {
     fontSize: 22,
@@ -473,15 +474,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#d8e0ef",
     borderRadius: 18,
     paddingHorizontal: 17,
-    paddingVertical: 9,
+    paddingVertical: 7,
   },
   pillLocked: { backgroundColor: "#eaeaee" },
   pillText: {
     fontSize: 14,
     fontFamily: "Whyte-Regular",
     color: "#8f8fbe",
-    lineHeight: 14,
-  
+    lineHeight: 18,
+    textAlignVertical: "center",
+    includeFontPadding: false,
   },
   pillTextLocked: { color: "#C7C7CC" },
   rightIndicator: {

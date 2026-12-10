@@ -46,7 +46,9 @@ describe('isolamento do cliente de autenticação', () => {
   });
 
   it('cadastro não usa o cliente service_role compartilhado', async () => {
-    await registerUser({ email: 'a@b.com', password: '123456', name: 'A', lastName: 'B' });
+    await registerUser({
+      email: 'a@b.com', password: '123456', name: 'A', lastName: 'B', birthDate: '15/01/1990',
+    });
     expect(createAuthClient).toHaveBeenCalled();
     expect(mockAuthClient.auth.signUp).toHaveBeenCalled();
     expect(supabase.auth.signUp).not.toHaveBeenCalled();

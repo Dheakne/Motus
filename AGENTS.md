@@ -1,80 +1,67 @@
-﻿# CLAUDE.md
-
+﻿# AGENTS.md
 
 ## Project Overview
 
-**Motus** is a mental wellness mobile application built with React Native and Expo. It provides users with guided meditations, gratitude journaling, daily reflections, sleep audio sessions, and focus techniques (Pomodoro, deep focus), plus weekly task management. The app is a Portuguese-language wellness platform with user authentication, progress tracking, and personalized notifications.
+**Motus** is a mental wellness mobile application built with React Native and Expo, developed as a college project (never published to the stores). It offers guided audio sessions (meditation, sleep, focus) organized by category, weekly challenges/exercises with daily check-ins, a mascot onboarding (Tutus), and a premium subscription. The app is in Portuguese (pt-BR).
+
+The repository has three parts:
+
+- **App** (root, `src/`) - Expo / React Native mobile app
+- **Backend** (`backend/`) - Express API on Render, using Supabase with the service role key
+- **Admin panel** (`admin/`) - Vite + React + TypeScript web dashboard
 
 ## Tech Stack
 
-- **Framework**: Expo (React Native) v54.0.33 with new architecture enabled
-- **Language**: TypeScript & JavaScript (mixed codebase)
-- **React & DOM**: React 19.1.0, React Native 0.81.5, React DOM 19.1.0
-- **Navigation**: Expo Router v6.0.23 (file-based routing) + React Navigation (native stack, bottom tabs, drawers)
-- **Backend/Database**: Supabase (PostgreSQL-based) with auth and real-time capabilities
-- **Styling**: React Native StyleSheet (no CSS-in-JS framework; plain styles)
-- **Custom Fonts**: Whyte font family (Regular, Bold, Medium) loaded via Expo Font
-- **Audio**: Expo AV for audio playback (meditation sessions, sleep sounds)
-- **Animations**: React Native Reanimated v4.1.1, React Native Gesture Handler
-- **UI Components**: Expo Vector Icons, custom components, Radix UI primitives in node_modules
-- **Charts**: react-native-chart-kit for progress visualization
-- **Utilities**: Expo Linear Gradient, Expo Constants, Expo Keep Awake, Expo Symbols, Expo System UI
+### App
+- **Framework**: Expo SDK 54 (React Native 0.81, React 19.1), new architecture enabled, React Compiler experiment on
+- **Language**: JavaScript (some TypeScript config; `tsconfig.json` excludes `admin/`)
+- **Navigation**: React Navigation native stack (`src/navigation/AppNavigator.js`). No Expo Router
+- **Backend/Database**: Supabase (auth + PostgreSQL) accessed directly, plus the Motus backend API
+- **Styling**: React Native `StyleSheet.create()`, `expo-linear-gradient`, `expo-blur`
+- **Fonts**: Whyte (Regular, Bold, Medium), loaded with `useFonts` in `AppNavigator.js`
+- **Audio**: `expo-av` (deprecated since SDK 54, removed in SDK 55; migration to `expo-audio` pending)
+- **Animations**: React Native Reanimated v4, Gesture Handler
+- **Other**: `react-native-chart-kit`, `react-native-svg`, `@react-native-community/slider`, `expo-web-browser` (Stripe checkout), AsyncStorage
+
+### Backend (`backend/`)
+- Express 4, Joi validation, helmet, express-rate-limit, pino logging, Stripe SDK
+- Deployed on Render (free tier, sleeps when idle: the first request after a while can take 30-60s)
+
+### Admin panel (`admin/`)
+- Vite + React + TypeScript, deployed as a Static Site on Render
 
 ## Project Structure
 
-Directory layout (key folders):
-
-- **app/** - Expo Router file-based routes (_layout.tsx, (auth)/, (home)/, audio/, exercises/, profile/)
-- **src/navigation/** - AppNavigator.js (legacy Stack Navigator, main navigation logic)
-- **src/screens/** - 12+ screen components (Home, AudioPlayer, Category, Challenges, Login, SignUp, Profile, EditProfile, Splash, etc.)
-- **src/components/** - DrawerMenu.js (animated side drawer), Icons.js (custom SVG icons)
-- **src/services/** - supabase.js (Supabase client initialization)
-- **constants/** - theme.ts (Colors for light/dark mode, Font definitions)
-- **hooks/** - use-color-scheme.ts, use-theme-color.ts (theme and color detection)
-- **components/** - Root-level reusable UI components (themed-text, themed-view, collapsible, etc.)
-- **assets/** - Custom fonts (Whyte-*.ttf), images (icons, splash, Android adaptive icons)
+- **src/App.js** - Entry point (`package.json` `main`); registers `NavigationContainer` + `AppNavigator`
+- **src/navigation/AppNavigator.js** - Single native stack with all screens; initial route is `Splash` (or `ResetPassword` on a recovery link, or `Home` when `EXPO_PUBLIC_SKIP_AUTH=true`)
+- **src/screens/** - Splash, Login, SignUp, ForgotPassword, ResetPassword, Home, Category, AudioPlayer, Challenges, ExerciseList, Mascot, Plans, EditProfile, ReportProblem, Privacy, Terms
+- **src/components/** - DrawerMenu, Icons, SpaceBackground, WeeklyProgressCard
+- **src/hooks/** - `usePremium` (premium gating), `useWeeklyChallenge` (weekly challenge progress)
+- **src/api/** - Backend client: `api.js` (fetch wrapper using `EXPO_PUBLIC_API_URL`), `authApi`, `billingApi`, `exerciseApi`, `sessionApi`
+- **src/services/supabase.js** - Supabase client
+- **src/utils/** - Pure helpers (audio time format, dates, week start, day columns, password-recovery detection)
+- **__tests__/** - Jest tests for `src/utils`
+- **assets/** - Fonts and images (icon, splash, Android adaptive icons)
+- **backend/** - `server.js`, `src/{config,controllers,middleware,routes,services,utils,validators}`, `migrations/`, `scripts/`, `tests/`
+- **admin/** - Admin panel (see `admin/README.md`)
 
 ## Key Architecture Decisions
 
-### Navigation Model (Transitional)
-
-The app uses a **dual-layered navigation** approach:
-
-1. **Expo Router (File-Based)**: Routes defined in app/ directory (app/_layout.tsx, app/(auth)/, app/(home)/, etc.)
-2. **Legacy React Navigation Stack**: Root _layout.tsx delegates to AppNavigator.js, which manages a native stack navigator with screens from src/screens/
-
-This is a **transitional architecture mixing Expo Router with legacy React Navigation**. Future refactoring should consolidate routes entirely into Expo Router.
-
 ### Data Flow & State Management
 
-- **No Redux/Zustand/Context API** - State managed locally with useState hooks in each screen
-- **Supabase backend** - PostgreSQL database, email/password auth, OAuth, real-time capabilities
-- **Per-screen data fetching** - Each screen calls supabase.from().select() in useEffect
-  - No centralized data store; queries are duplicated across screens
-  - No caching layer; every navigation triggers fresh fetches
-  - **Opportunity**: Extract common queries into custom hooks (useUserProfile, useSessions, useCategories)
-
-### Styling
-
-- **React Native StyleSheet.create()** - No external CSS-in-JS library
-- **Light/dark mode** - Via Colors object in constants/theme.ts and useThemeColor hook
-- **Linear gradients** - expo-linear-gradient for visual effects
-- No Tailwind, Nativewind, or other utility frameworks
+- **No Redux/Zustand/Context** - local `useState` per screen; shared logic lives in custom hooks (`usePremium`, `useWeeklyChallenge`)
+- **Two data paths in the app**:
+  1. **Supabase directly** (`supabase.from(...)`) for reads/writes protected by RLS (profiles, categories, sessions list, challenge progress, reports)
+  2. **Backend API** (`src/api/*`) for anything that needs the service role or secrets: auth, premium status, Stripe billing, premium audio URLs, marking today's challenge check-in (`/api/exercises/progress/mark-today`)
+- Backend access token is stored in AsyncStorage (`access_token`, `user_profile`) by `authApi.js`
+- Some screens refetch on focus with `useFocusEffect` (Home, Plans, `usePremium`) where data can change elsewhere
 
 ### Authentication
 
-1. **SplashScreen** (2s delay) → **LoginScreen**
-2. Supabase Auth handles email/password sign-in and sign-up
-3. User profile stored in Supabase user_profiles table
-4. Session persists via Supabase SDK; logout clears session
-5. ForgotPasswordScreen exists but is empty (not implemented)
-
-### Audio Playback
-
-- **Expo AV (expo-av)** for real-time audio control (play, pause, seek)
-- AudioPlayerScreen loads meditation/sleep audio from Supabase CDN
-- Tracks playback time, duration, and shows progress bar
-- Cleanup on unmount prevents memory leaks
+1. `SplashScreen` → `LoginScreen`
+2. Login/sign-up go through the backend (`/api/auth`), which returns Supabase tokens; the app stores them and sets the Supabase session
+3. Password recovery: `ForgotPasswordScreen` calls `supabase.auth.resetPasswordForEmail`; the recovery link opens `ResetPasswordScreen` (detected by `src/utils/recoveryDetect.js`)
+4. Profile data in `user_profiles`, including LGPD consent columns
 
 ### Premium & Payments
 
@@ -85,67 +72,74 @@ This is a **transitional architecture mixing Expo Router with legacy React Navig
 - Gating: weekly challenges with `is_free = false` (also enforced by a DB trigger) and sessions with `is_premium = true` (audio URL fetched through `GET /api/sessions/:id`)
 - Full details, setup and admin-panel contract: PLANO_PREMIUM.md
 
-### Animations & Gestures
+### Reminders (local notifications)
 
-- **DrawerMenu** uses Animated.Value and Animated.timing for slide-in/out
-- **React Native Gesture Handler** for touch responsiveness
-- **React Native Reanimated** for smooth 60fps animations
+- `expo-notifications`, local only (no push). Works in Expo Go and in the APK
+- Settings live in the account (`user_reminders`); `src/services/reminders.js` schedules them on the device as weekly triggers (one per day of the week)
+- `RemindersScreen` (drawer → "Lembretes"): up to 5 reminders, permission asked only when the user saves an active reminder (RNE-014)
+- `HomeScreen` reschedules on mount (login on a new device) and opens the reminder's screen when a notification is tapped; signing out cancels all scheduled reminders
+- Pure rules (texts, days, validation, tap target) in `src/utils/reminders.js`, covered by tests
+
+### Admin Panel
+
+- Never touches the database directly: uses Supabase only for login (anon key) and for uploading audio through a signed URL issued by the backend. All data comes from `/api/admin/*`
+- Access controlled by the `admin_users` table (roles `admin` / `superadmin`); every change is recorded in `admin_audit_log`
+- Deactivating a session or challenge (`is_active = false`) hides it from the app without deleting history, so app queries for content must filter `is_active = true`
+- Details: `admin/README.md`, `PLANO_ADMIN.md`, deploy steps in `DEPLOY_ADMIN.md`
+
+### Backend API Routes
+
+Mounted in `backend/server.js`: `/api/auth`, `/api/exercises`, `/api/sessions`, `/api/premium`, `/api/billing`, `/api/webhooks` (Stripe), `/api/admin` (admin panel).
+
+## Environment Variables
+
+`.env` files are gitignored; never commit them.
+
+- **App** (root `.env`): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_API_URL`, optional `EXPO_PUBLIC_SKIP_AUTH`. `EXPO_PUBLIC_*` values are bundled into the app, so only public values go there
+- **Backend**: see `backend/.env.example` (service role key, JWT secret, storage bucket, CORS origins) and `backend/src/config/env.js` (also reads `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, missing from the example)
+- **Admin**: see `admin/.env.example` (`VITE_*`, anon key only)
 
 ## Development Commands
 
-### Setup & Installation
-
 ```bash
+# App (root)
 npm install
-eas build --platform ios
-eas build --platform android
-npm run reset-project
+npm start                 # Expo dev server (QR code for Expo Go)
+npm run android | ios | web
+npm run lint              # ESLint (ignores admin/)
+npm test                  # Jest (__tests__/)
+
+# Backend
+cd backend && npm install
+npm run dev               # nodemon on port 3000
+npm test
+
+# Admin panel
+cd admin && npm install
+npm run dev               # http://localhost:5173
+npm run build
 ```
-
-### Development & Running
-
-```bash
-npm start                 # Start Expo dev server (interactive, QR code)
-npm run android           # Run on Android emulator/device
-npm run ios               # Run on iOS simulator/device
-npm run web               # Run on web browser
-```
-
-### Linting & Code Quality
-
-```bash
-npm run lint              # Run ESLint (Expo config)
-npx expo lint --fix       # Run ESLint with auto-fix
-```
-
-## Important Development Notes
-
-- **Font Loading**: Custom Whyte fonts loaded in AppNavigator.js via useFonts(). If fonts fail, app renders null and waits.
-- **Splash Screen**: Configured in app.json, displays for 2 seconds before routing.
-- **Supabase Credentials**: Hardcoded in src/services/supabase.js (anon key). Should use .env.local for production.
-- **New Architecture**: app.json has "newArchEnabled": true for React Native compatibility.
-- **TypeScript Strict Mode**: tsconfig.json enforces strict type checking. Use proper types for new files.
 
 ## Supabase Data Model
 
-Key tables used by the app:
+Main tables:
 
-- **users** - Managed by Supabase Auth
-- **user_profiles** - User metadata (name, avatar, created_at, bio)
-- **categories** - Content categories (Meditação, Sono, Concentração, Gratidão)
-- **sessions** - Individual audio sessions with metadata
-- **user_sessions** - Tracks user progress on each session
-- **challenges** - Weekly challenges with completion tracking
-- **gratidao** - Gratitude journal entries
-- **premium_subscriptions** - Premium history (Stripe subscriptions and admin grants); source of `user_profiles.is_premium`
+- **user_profiles** - User metadata, `is_premium`, LGPD consent
+- **categories** - Content categories shown on Home
+- **sessions** - Audio sessions (`is_premium`, `is_active`, `category_id`)
+- **user_sessions** - Completed audio sessions per user (migration 009)
+- **weekly_challenges** - Weekly challenges/exercises (`is_free`)
+- **user_challenge_progress** - Per-user weekly check-ins
+- **reports** - Bug reports and suggestions sent from the app (`status`: open / in_progress / resolved)
+- **user_reminders** - User-configured reminders (RF-008): kind (`category` + `category_id`, or `exercise`), hour, minute, days (0 = Sunday), enabled. Max 5 per user (DB trigger); migration 012
+- **premium_subscriptions** - Premium history (Stripe and admin grants); source of `user_profiles.is_premium`
+- **admin_users**, **admin_audit_log** - Admin panel access and audit trail (RLS with no policies: backend only)
 
-Queries are made directly in screen components (no ORM or query builder abstraction).
+Schema changes live in `backend/migrations/` and are run manually, in order, in the Supabase SQL Editor (see `backend/migrations/README.md`).
 
 ## Common Code Patterns
 
 ### Screen Template
-
-Each screen follows this basic pattern:
 
 ```javascript
 export default function ScreenName({ route, navigation }) {
@@ -159,7 +153,7 @@ export default function ScreenName({ route, navigation }) {
       const { data, error } = await supabase
         .from("tableName")
         .select("*")
-        .eq("userId", userId);
+        .eq("user_id", userId);
       if (data) setData(data);
     } catch (error) {
       console.error("Error:", error);
@@ -173,20 +167,16 @@ export default function ScreenName({ route, navigation }) {
 }
 ```
 
-### Component Styling
+### Styling
 
-All components use StyleSheet.create() at the file bottom:
-
-```javascript
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  text: { fontSize: 16, color: "#11181C" },
-});
-```
+All components use `StyleSheet.create()` at the bottom of the file.
 
 ### Navigation
 
-- **Push screen**: navigation.navigate("ScreenName", { params })
-- **Reset stack** (logout): navigation.reset({ index: 0, routes: [{ name: "Login" }] })
-- **Pass data**: Via route.params to next screen
+- **Push screen**: `navigation.navigate("ScreenName", { params })`
+- **Reset stack** (logout): `navigation.reset({ index: 0, routes: [{ name: "Login" }] })`
+- **Pass data**: via `route.params`
 
+### Comments
+
+Code comments are written in Portuguese (pt-BR).

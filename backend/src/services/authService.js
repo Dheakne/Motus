@@ -2,6 +2,19 @@ const supabase = require('../config/supabase');
 const createAuthClient = require('../config/supabaseAuth');
 const logger = require('../utils/logger');
 
+// Idade mínima para criar conta (RNE-015). O app repete a regra em src/utils/birthDate.js.
+exports.MIN_AGE = 18;
+
+/** Idade completa em anos na data `today`. */
+exports.ageOn = (birth, today = new Date()) => {
+  let age = today.getFullYear() - birth.getFullYear();
+  const hadBirthday =
+    today.getMonth() > birth.getMonth() ||
+    (today.getMonth() === birth.getMonth() && today.getDate() >= birth.getDate());
+  if (!hadBirthday) age -= 1;
+  return age;
+};
+
 /**
  * Autentica um usuário existente e retorna a sessão com o perfil.
  * @param {string} email
@@ -56,7 +69,7 @@ exports.loginUser = async (email, password) => {
  * @param {string} params.name
  * @param {string} params.lastName
  * @param {string} [params.phone]
- * @param {string} [params.birthDate] - formato DD/MM/YYYY
+ * @param {string} params.birthDate - formato DD/MM/YYYY, obrigatório (RNE-015)
  * @returns {Promise<object>} Sessão Supabase + perfil criado
  */
 exports.registerUser = async ({
@@ -69,31 +82,36 @@ exports.registerUser = async ({
   consent_terms,
   consent_health_data,
 }) => {
-  let parsedBirthDate = null;
-  if (birthDate) {
-    const parts = birthDate.split('/');
-    if (parts.length !== 3) {
-      const err = new Error('Data de nascimento inválida. Use o formato DD/MM/YYYY');
-      err.code = 'INVALID_BIRTH_DATE';
-      err.status = 400;
-      throw err;
-    }
-    const [day, month, year] = parts;
-    const date = new Date(Number(year), Number(month) - 1, Number(day));
-    // Rejeita datas que "rolam" para o mês seguinte (ex.: 30/02, 31/04).
-    if (
-      isNaN(date.getTime()) ||
-      date.getDate() !== Number(day) ||
-      date.getMonth() !== Number(month) - 1 ||
-      date.getFullYear() !== Number(year)
-    ) {
-      const err = new Error('Data de nascimento inválida. Use o formato DD/MM/YYYY');
-      err.code = 'INVALID_BIRTH_DATE';
-      err.status = 400;
-      throw err;
-    }
-    parsedBirthDate = `${year}-${month}-${day}`;
+  const invalidDate = () => {
+    const err = new Error('Data de nascimento inválida. Use o formato DD/MM/YYYY');
+    err.code = 'INVALID_BIRTH_DATE';
+    err.status = 400;
+    return err;
+  };
+
+  // RNE-015: a data é obrigatória e só maiores de 18 anos concluem o cadastro
+  const parts = (birthDate || '').split('/');
+  if (parts.length !== 3) throw invalidDate();
+  const [day, month, year] = parts;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  const today = new Date();
+  // Rejeita datas que "rolam" para o mês seguinte (ex.: 30/02, 31/04) e datas futuras.
+  if (
+    isNaN(date.getTime()) ||
+    date.getDate() !== Number(day) ||
+    date.getMonth() !== Number(month) - 1 ||
+    date.getFullYear() !== Number(year) ||
+    date > today
+  ) {
+    throw invalidDate();
   }
+  if (exports.ageOn(date, today) < exports.MIN_AGE) {
+    const err = new Error('O Motus é destinado a pessoas com 18 anos ou mais');
+    err.code = 'UNDERAGE';
+    err.status = 400;
+    throw err;
+  }
+  const parsedBirthDate = `${year}-${month}-${day}`;
 
   const { data: session, error: authError } = await createAuthClient().auth.signUp({
     email,
