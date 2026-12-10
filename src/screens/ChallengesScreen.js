@@ -9,13 +9,13 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import WeeklyProgressCard from "../components/WeeklyProgressCard";
 import { supabase } from "../services/supabase";
 import { getWeekStart } from "../utils/weekStart";
@@ -157,7 +157,7 @@ export default function ChallengesScreen({ route, navigation }) {
   const tips = parseList(exercise?.tips);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <LinearGradient
         colors={["#13E698", "#74B8DE"]}
         start={{ x: 0, y: 0 }}

@@ -10,7 +10,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { BackIcon } from "../components/Icons";
 import { supabase } from "../services/supabase";
 
@@ -61,11 +61,16 @@ export default function ReportProblemScreen({ navigation }) {
     setSuccessMessage("");
     setSubmitError("");
 
+    // RNE-012: todo relato fica vinculado ao usuário autenticado que o enviou
     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setSubmitError("Sua sessão expirou. Entre novamente para enviar o relato.");
+      return;
+    }
 
     const { error: insertErr } = await supabase.from("reports").insert({
-      user_id: user?.id ?? null,
-      email,
+      user_id: user.id,
+      email: user.email || email,
       type,
       subject,
       description,
@@ -94,7 +99,7 @@ export default function ReportProblemScreen({ navigation }) {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
         <LinearGradient
           colors={["#13E698", "#74B8DE"]}
           start={{ x: 0, y: 0 }}

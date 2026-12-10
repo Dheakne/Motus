@@ -19,6 +19,7 @@ import LoginScreen from "../screens/LoginScreen";
 import MascotScreen from "../screens/MascotScreen";
 import PlansScreen from "../screens/PlansScreen";
 import PrivacyScreen from "../screens/PrivacyScreen";
+import RemindersScreen from "../screens/RemindersScreen";
 import ReportProblemScreen from "../screens/ReportProblemScreen";
 import ResetPasswordScreen from "../screens/ResetPasswordScreen";
 import SignUpScreen from "../screens/SignUpScreen";
@@ -88,6 +89,7 @@ export default function AppNavigator() {
       <Stack.Screen name="Challenges" component={ChallengesScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       <Stack.Screen name="ReportProblem" component={ReportProblemScreen} />
+      <Stack.Screen name="Reminders" component={RemindersScreen} />
       <Stack.Screen name="Mascot" component={MascotScreen} />
       <Stack.Screen name="Plans" component={PlansScreen} />
     </Stack.Navigator>

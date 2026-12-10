@@ -11,20 +11,31 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { getSession } from "../api/sessionApi";
 import { BackIcon } from "../components/Icons";
 import { supabase } from "../services/supabase";
+import {
+  accumulateListened,
+  canRegisterCompletion,
+  levelFromPoints,
+  pointsForSession,
+  startOfDayISO,
+} from "../utils/sessionProgress";
 
 export default function AudioPlayerScreen({ route, navigation }) {
   const { session, categoryTitle } = route.params;
 
   const soundRef = useRef(null);
+  // Escuta real (RNE-002): refs porque o callback do player é criado uma vez só
+  const listenedMsRef = useRef(0);
+  const lastPositionRef = useRef(0);
+  const completingRef = useRef(false);
   const [sound, setSound] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -96,6 +107,16 @@ export default function AudioPlayerScreen({ route, navigation }) {
 
   function onPlaybackStatusUpdate(status) {
     if (status.isLoaded) {
+      // Só conta o tempo que tocou de fato; saltos (avançar, pular) não contam
+      if (status.isPlaying || status.didJustFinish) {
+        listenedMsRef.current = accumulateListened(
+          listenedMsRef.current,
+          lastPositionRef.current,
+          status.positionMillis,
+        );
+      }
+      lastPositionRef.current = status.positionMillis;
+
       setCurrentTime(status.positionMillis);
       setDuration(status.durationMillis || duration);
       setIsPlaying(status.isPlaying);
@@ -103,7 +124,13 @@ export default function AudioPlayerScreen({ route, navigation }) {
       if (status.didJustFinish) {
         setIsPlaying(false);
         setCurrentTime(0);
-        markSessionAsComplete();
+        const listenedMs = listenedMsRef.current;
+        // Zera para uma nova escuta na mesma tela precisar de novo dos 60 s
+        listenedMsRef.current = 0;
+        lastPositionRef.current = 0;
+        if (canRegisterCompletion(listenedMs)) {
+          markSessionAsComplete(listenedMs);
+        }
       }
     }
   }
@@ -167,47 +194,77 @@ export default function AudioPlayerScreen({ route, navigation }) {
     }
   }
 
-  async function markSessionAsComplete() {
+  async function markSessionAsComplete(listenedMs) {
+    // Evita registro duplicado se o player avisar o fim duas vezes seguidas
+    if (completingRef.current) return;
+    completingRef.current = true;
+
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const pointsEarned = session.duration * 5;
+      // RNE-010: pontos só na primeira conclusão desta sessão no dia
+      const { data: rewarded, error: rewardedErr } = await supabase
+        .from("user_sessions")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("session_id", session.id)
+        .gt("points_earned", 0)
+        .gte("completed_at", startOfDayISO())
+        .limit(1);
+      if (rewardedErr) throw rewardedErr;
 
-      await supabase.from("user_sessions").insert([
+      const pointsEarned = pointsForSession(session.duration, rewarded.length > 0);
+
+      // Toda conclusão válida é registrada (alimenta as métricas do painel),
+      // mesmo as repetidas, que entram com zero pontos
+      const { error: insertErr } = await supabase.from("user_sessions").insert([
         {
           user_id: user.id,
           session_id: session.id,
           completed: true,
-          progress_seconds: session.duration * 60,
+          progress_seconds: Math.round(listenedMs / 1000),
           completed_at: new Date().toISOString(),
           points_earned: pointsEarned,
         },
       ]);
+      if (insertErr) throw insertErr;
 
-      const { data: profile } = await supabase
-        .from("user_profiles")
-        .select("total_points")
-        .eq("user_id", user.id)
-        .single();
-
-      if (profile) {
-        await supabase
+      if (pointsEarned > 0) {
+        const { data: profile } = await supabase
           .from("user_profiles")
-          .update({
-            total_points: (profile.total_points || 0) + pointsEarned,
-          })
-          .eq("user_id", user.id);
-      }
+          .select("total_points")
+          .eq("user_id", user.id)
+          .single();
 
-      Alert.alert(
-        "Parabéns! 🎉",
-        `Você completou a sessão e ganhou ${pointsEarned} pontos!`,
-      );
+        if (profile) {
+          const totalPoints = (profile.total_points || 0) + pointsEarned;
+          await supabase
+            .from("user_profiles")
+            .update({
+              total_points: totalPoints,
+              // RNE-011: nível sempre derivado do total de pontos
+              level: levelFromPoints(totalPoints),
+            })
+            .eq("user_id", user.id);
+        }
+
+        Alert.alert(
+          "Parabéns! 🎉",
+          `Você completou a sessão e ganhou ${pointsEarned} pontos!`,
+        );
+      } else {
+        Alert.alert(
+          "Sessão concluída 🌿",
+          "Que bom que você voltou a esta prática! Os pontos dela já foram somados hoje. Amanhã ela vale pontos de novo.",
+        );
+      }
     } catch (error) {
       console.error("Erro ao marcar como completo:", error);
+    } finally {
+      completingRef.current = false;
     }
   }
 
@@ -223,7 +280,7 @@ export default function AudioPlayerScreen({ route, navigation }) {
   const remainingTime = Math.max(duration - currentTime, 0);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <TouchableOpacity
         style={styles.backButton}
         onPress={() => navigation.goBack()}

@@ -49,6 +49,7 @@
         }
       ],
       "expo-web-browser",
+      "expo-notifications",
       ["expo-av", { "microphonePermission": false }]
     ],
     "experiments": {

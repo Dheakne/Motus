@@ -17,7 +17,17 @@ const WEEK_LABELS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 const WEEK_COLUMNS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
 export default function WeeklyProgressCard({ readOnly = false, onChoosePress }) {
-  const { progress, todayColumn, completedCount, toggleToday, hasChosen, loading, error } = useWeeklyChallenge();
+  const {
+    progress,
+    todayColumn,
+    todayDone,
+    completedCount,
+    markToday,
+    marking,
+    hasChosen,
+    loading,
+    error,
+  } = useWeeklyChallenge();
 
   if (loading) {
     return (
@@ -43,8 +53,6 @@ export default function WeeklyProgressCard({ readOnly = false, onChoosePress }) 
       </View>
     );
   }
-
-  const todayDone = progress[todayColumn];
 
   return (
     <View style={styles.card}>
@@ -75,9 +83,15 @@ export default function WeeklyProgressCard({ readOnly = false, onChoosePress }) 
 
       {!readOnly && (
         <>
-          <TouchableOpacity style={styles.button} onPress={toggleToday} activeOpacity={0.8}>
-            <Text style={styles.buttonText}>
-              {todayDone ? 'Desmarcar hoje' : 'Marcar hoje como concluído'}
+          {/* Cada dia só pode ser marcado uma vez (RNE-007): depois de marcado, o botão trava */}
+          <TouchableOpacity
+            style={[styles.button, todayDone && styles.buttonDone]}
+            onPress={markToday}
+            disabled={todayDone || marking}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.buttonText, todayDone && styles.buttonTextDone]}>
+              {todayDone ? 'Hoje concluído ✓' : 'Marcar hoje como concluído'}
             </Text>
           </TouchableOpacity>
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -102,6 +116,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 10,
   },
   title: {
@@ -109,12 +124,14 @@ const styles = StyleSheet.create({
     fontFamily: 'Whyte-Regular',
     color: '#1C1C1E',
     lineHeight: 20,
+    includeFontPadding: false,
   },
   count: {
     fontSize: 16,
     fontFamily: 'Whyte-Medium',
     color: '#1066E7',
-    lineHeight: 31,
+    lineHeight: 20,
+    includeFontPadding: false,
   },
   barBg: {
     height: 8,
@@ -146,12 +163,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Whyte-Medium',
     color: '#6E6E73',
-    lineHeight: 15,
+    lineHeight: 18,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
   circleLabelToday: {
     color: '#1066E7',
     fontFamily: 'Whyte-Bold',
-    lineHeight: 31,
   },
   button: {
     backgroundColor: '#1066E7',
@@ -166,6 +185,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Whyte-Medium',
     lineHeight: 20,
+    includeFontPadding: false,
+  },
+  buttonDone: {
+    backgroundColor: '#E6F0FF',
+  },
+  buttonTextDone: {
+    color: '#1066E7',
   },
   errorText: {
     color: '#D32F2F',

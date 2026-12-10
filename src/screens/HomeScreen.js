@@ -9,17 +9,18 @@ import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
   Alert,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import DrawerMenu from "../components/DrawerMenu";
 import WeeklyProgressCard from "../components/WeeklyProgressCard";
 import { MenuIcon } from "../components/Icons";
 import { clearSession } from "../api/authApi";
+import { refreshScheduledReminders, useReminderNavigation } from "../services/reminders";
 import { supabase } from "../services/supabase";
 
 function normalizeText(text) {
@@ -67,6 +68,11 @@ export default function HomeScreen({ navigation }) {
   );
 
   useEffect(() => { loadData(); }, []);
+
+  // Lembretes (RF-008): agenda neste aparelho os lembretes salvos na conta
+  // (ex.: login em outro celular) e abre a tela certa ao tocar na notificação
+  useEffect(() => { refreshScheduledReminders(); }, []);
+  useReminderNavigation(navigation);
 
   async function loadData() {
     try {
@@ -118,7 +124,7 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
         <LinearGradient
           colors={["#13E698", "#74B8DE"]}
           start={{ x: 0, y: 0 }}

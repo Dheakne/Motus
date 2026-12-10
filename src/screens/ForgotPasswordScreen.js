@@ -7,13 +7,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "../services/supabase";
 
 export default function ForgotPasswordScreen({ navigation }) {
@@ -46,7 +46,7 @@ export default function ForgotPasswordScreen({ navigation }) {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <LinearGradient
         colors={["#13E698", "#74B8DE"]}
         start={{ x: 0, y: 0 }}

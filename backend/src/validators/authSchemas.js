@@ -27,13 +27,24 @@ exports.registerSchema = Joi.object({
     'any.required': '"lastName" is required',
   }),
   phone: Joi.string().allow('', null).optional(),
+  // RNE-015: data de nascimento obrigatória no cadastro
   birthDate: Joi.string()
     .pattern(/^\d{2}\/\d{2}\/\d{4}$/)
-    .allow('', null)
-    .optional()
+    .required()
     .messages({
       'string.pattern.base': 'Data de nascimento inválida. Use o formato DD/MM/YYYY',
+      'string.empty': 'Informe a data de nascimento',
+      'any.required': 'Informe a data de nascimento',
     }),
-  consent_terms: Joi.boolean(),
-  consent_health_data: Joi.boolean(),
+  // RNE-006: o cadastro só é concluído com o aceite dos Termos e da Política de
+  // Privacidade e o consentimento destacado para dados de saúde (art. 11 da LGPD).
+  // O app já exige os dois; aqui a regra vale também para quem chamar a API direto.
+  consent_terms: Joi.boolean().valid(true).required().messages({
+    'any.only': 'É preciso aceitar os Termos de Uso e a Política de Privacidade',
+    'any.required': 'É preciso aceitar os Termos de Uso e a Política de Privacidade',
+  }),
+  consent_health_data: Joi.boolean().valid(true).required().messages({
+    'any.only': 'É preciso consentir com o tratamento dos dados de saúde',
+    'any.required': 'É preciso consentir com o tratamento dos dados de saúde',
+  }),
 });
