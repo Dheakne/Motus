@@ -7,7 +7,6 @@ import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Easing,
   Platform,
@@ -18,6 +17,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { showPopup } from "../components/AppPopup";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   cancelSubscription,
@@ -113,9 +113,9 @@ export default function PlansScreen({ navigation }) {
 
       const activated = await waitForPremium();
       if (activated) {
-        Alert.alert("Bem-vindo ao Premium! 🎉", "Todos os exercícios e áudios foram liberados.");
+        showPopup("Bem-vindo ao Premium!", "Todos os exercícios e áudios foram liberados.", undefined, { tone: "success" });
       } else if (result.type === "success") {
-        Alert.alert(
+        showPopup(
           "Pagamento em processamento",
           "Seu pagamento foi recebido. O Premium será liberado em instantes."
         );
@@ -126,14 +126,14 @@ export default function PlansScreen({ navigation }) {
         return;
       }
       console.error("[PlansScreen] checkout error:", err);
-      Alert.alert("Erro", err?.message || "Não foi possível iniciar o pagamento. Tente novamente.");
+      showPopup("Erro", err?.message || "Não foi possível iniciar o pagamento. Tente novamente.");
     } finally {
       setSubmitting(false);
     }
   }
 
   function confirmCancel() {
-    Alert.alert(
+    showPopup(
       "Cancelar assinatura?",
       "Você continua Premium até o fim do período já pago. Depois disso, o conteúdo premium é bloqueado.",
       [
@@ -145,7 +145,7 @@ export default function PlansScreen({ navigation }) {
 
   function confirmResume() {
     const endDate = formatDateBR(status?.subscription?.current_period_end);
-    Alert.alert(
+    showPopup(
       "Reativar assinatura?",
       `Nenhuma cobrança será feita agora. Sua assinatura volta a renovar automaticamente em ${endDate}.`,
       [
@@ -165,7 +165,7 @@ export default function PlansScreen({ navigation }) {
       }
     } catch (err) {
       console.error("[PlansScreen] subscription update error:", err);
-      Alert.alert("Erro", err?.message || "Não foi possível atualizar a assinatura. Tente novamente.");
+      showPopup("Erro", err?.message || "Não foi possível atualizar a assinatura. Tente novamente.");
     } finally {
       setUpdating(false);
     }

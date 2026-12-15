@@ -1,6 +1,6 @@
 # Motus Admin
 
-Painel administrativo web do Motus (Vite + React + TypeScript). Plano completo em [PLANO_ADMIN.md](../PLANO_ADMIN.md).
+Painel administrativo web do Motus (Vite + React + TypeScript).
 
 O painel **nunca** acessa o banco direto: usa o Supabase só para o login (anon key) e para enviar arquivos de áudio com uma URL de upload assinada pelo backend. Todos os dados vêm de `/api/admin/*` no backend.
 
@@ -50,4 +50,4 @@ Quem não estiver em `admin_users` recebe "Email ou senha inválidos, ou conta s
 
 ## Produção
 
-Static Site no Render, na mesma conta do backend. Passo a passo completo em [DEPLOY_ADMIN.md](../DEPLOY_ADMIN.md).
+Static Site no Render, na mesma conta do backend.

@@ -6,8 +6,14 @@ async function request(method, path, body = null, token = null) {
   const options = { method, headers };
   if (body) options.body = JSON.stringify(body);
   const res = await fetch(`${BASE_URL}${path}`, options);
-  const json = await res.json();
-  if (!res.ok) throw { status: res.status, ...json };
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+  if (!res.ok) throw { status: res.status, ...(json || {}) };
+  if (!json) throw { status: res.status, error: 'INVALID_RESPONSE' };
   return json.data;
 }
 

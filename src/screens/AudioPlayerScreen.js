@@ -10,12 +10,12 @@ import { Audio } from "expo-av";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { showPopup } from "../components/AppPopup";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getSession } from "../api/sessionApi";
 import { BackIcon } from "../components/Icons";
@@ -101,7 +101,7 @@ export default function AudioPlayerScreen({ route, navigation }) {
         return;
       }
       console.error("Erro ao carregar áudio:", error);
-      Alert.alert("Erro", "Não foi possível carregar o áudio");
+      showPopup("Erro", "Não foi possível carregar o áudio");
     }
   }
 
@@ -151,7 +151,7 @@ export default function AudioPlayerScreen({ route, navigation }) {
       }
     } catch (error) {
       console.error("Erro ao play/pause:", error);
-      Alert.alert("Erro", "Não foi possível controlar o áudio");
+      showPopup("Erro", "Não foi possível controlar o áudio");
     }
   }
 
@@ -251,14 +251,18 @@ export default function AudioPlayerScreen({ route, navigation }) {
             .eq("user_id", user.id);
         }
 
-        Alert.alert(
-          "Parabéns! 🎉",
+        showPopup(
+          "Parabéns!",
           `Você completou a sessão e ganhou ${pointsEarned} pontos!`,
+          undefined,
+          { tone: "success" },
         );
       } else {
-        Alert.alert(
-          "Sessão concluída 🌿",
+        showPopup(
+          "Sessão concluída",
           "Que bom que você voltou a esta prática! Os pontos dela já foram somados hoje. Amanhã ela vale pontos de novo.",
+          undefined,
+          { tone: "success" },
         );
       }
     } catch (error) {

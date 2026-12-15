@@ -42,6 +42,14 @@ export async function getAuthToken() {
   return data?.session?.access_token || getStoredToken();
 }
 
+export async function completeProfile(payload) {
+  const data = await api.post('/api/auth/complete-profile', payload, await getAuthToken());
+  if (data?.profile) {
+    await AsyncStorage.setItem('user_profile', JSON.stringify(data.profile));
+  }
+  return data;
+}
+
 export async function getStoredProfile() {
   const raw = await AsyncStorage.getItem('user_profile');
   return raw ? JSON.parse(raw) : null;

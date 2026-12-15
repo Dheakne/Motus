@@ -131,7 +131,6 @@ Se o login/cadastro só funciona no celular de uma pessoa específica da equipe,
 ## Pagamentos (Stripe, modo de teste)
 
 O premium é vendido pelo Stripe em **modo de teste**: nenhuma cobrança real acontece.
-Passo a passo de configuração, cartões de teste e integração com o painel em [PLANO_PREMIUM.md](../PLANO_PREMIUM.md).
 
 ```bash
 npm run stripe:setup    # cria o produto e os preços (R$ 13,00/mês e R$ 104,90/ano)

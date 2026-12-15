@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import AudioPlayerScreen from "../screens/AudioPlayerScreen";
 import CategoryScreen from "../screens/CategoryScreen";
 import ChallengesScreen from "../screens/ChallengesScreen";
+import CompleteProfileScreen from "../screens/CompleteProfileScreen";
 import EditProfileScreen from "../screens/EditProfileScreen";
 import ExerciseListScreen from "../screens/ExerciseListScreen";
 import ForgotPasswordScreen from "../screens/ForgotPasswordScreen";
@@ -82,6 +83,11 @@ export default function AppNavigator() {
       <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       <Stack.Screen name="Terms" component={TermsScreen} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} />
+      <Stack.Screen
+        name="CompleteProfile"
+        component={CompleteProfileScreen}
+        options={{ gestureEnabled: false }}
+      />
       <Stack.Screen name="Home" component={HomeScreen} />
       <Stack.Screen name="ExerciseList" component={ExerciseListScreen} />
       <Stack.Screen name="Category" component={CategoryScreen} />

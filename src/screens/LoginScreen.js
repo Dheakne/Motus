@@ -7,7 +7,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   StyleSheet,
   Text,
@@ -15,32 +14,55 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { showPopup } from "../components/AppPopup";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { login } from "../api/authApi";
 import { EyeIcon, EyeOffIcon } from "../components/Icons";
+import { routeAfterLogin, signInWithGoogle } from "../services/googleAuth";
+import { isProfileComplete } from "../utils/authCallback";
+import { authErrorMessage } from "../utils/authErrors";
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  async function handleGoogleLogin() {
+    setGoogleLoading(true);
+    try {
+      const result = await signInWithGoogle();
+      if (result.cancelled || result.redirected) return;
+      const route = await routeAfterLogin();
+      navigation.reset({ index: 0, routes: [{ name: route }] });
+    } catch (err) {
+      console.error("Erro no login com Google:", err);
+      showPopup(
+        "Erro no login com Google",
+        authErrorMessage(err, "Não foi possível entrar com o Google. Tente novamente."),
+      );
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
 
   async function handleLogin() {
     if (!email || !password) {
-      Alert.alert("Erro", "Preencha todos os campos");
+      showPopup("Erro", "Preencha todos os campos");
       return;
     }
 
     setLoading(true);
     try {
-      await login(email, password);
-      navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+      const data = await login(email, password);
+      const route = isProfileComplete(data?.profile) ? "Home" : "CompleteProfile";
+      navigation.reset({ index: 0, routes: [{ name: route }] });
     } catch (err) {
-      const msg =
-        err.error === "INVALID_CREDENTIALS"
-          ? "Email ou senha incorretos"
-          : err.message || "Erro no login";
-      Alert.alert("Erro no login", msg);
+      showPopup(
+        "Erro no login",
+        authErrorMessage(err, "Não foi possível entrar. Tente novamente."),
+      );
     } finally {
       setLoading(false);
     }
@@ -123,9 +145,17 @@ export default function LoginScreen({ navigation }) {
         {/* Continuar com Google */}
         <TouchableOpacity
           style={styles.googleButton}
-          onPress={() => Alert.alert("Google", "Em desenvolvimento")}
+          onPress={handleGoogleLogin}
+          disabled={googleLoading || loading}
         >
-          <Text style={styles.googleButtonText}>Continuar com o Google</Text>
+          {googleLoading ? (
+            <ActivityIndicator color="#1066E7" />
+          ) : (
+            <View style={styles.googleButtonContent}>
+              <Ionicons name="logo-google" size={18} color="#3F414E" />
+              <Text style={styles.googleButtonText}>Continuar com o Google</Text>
+            </View>
+          )}
         </TouchableOpacity>
 
         {/* Botão Iniciar sessão */}
@@ -250,6 +280,11 @@ const styles = StyleSheet.create({
   googleButton: {
     alignItems: "center",
     marginBottom: 28,
+  },
+  googleButtonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   googleButtonText: {
     fontSize: 15,
