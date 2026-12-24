@@ -8,7 +8,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest",
+    "test:coverage": "jest --coverage"
   },
   "dependencies": {
     "@expo-google-fonts/urbanist": "^0.4.2",
@@ -64,7 +65,23 @@
   "jest": {
     "testMatch": [
       "**/__tests__/**/*.test.js"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "src/utils/**/*.js"
+    ],
+    "coverageReporters": [
+      "text",
+      "text-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 80,
+        "branches": 70,
+        "functions": 85,
+        "lines": 80
+      }
+    }
   },
   "private": true
 }
