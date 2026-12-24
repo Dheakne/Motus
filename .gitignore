@@ -45,3 +45,6 @@ app-example
 
 # local AI tooling config
 .claude/
+
+# Relatórios de cobertura de testes (npm run test:coverage)
+coverage/

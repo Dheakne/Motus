@@ -1,4 +1,4 @@
-const { loginUser, registerUser } = require('../services/authService');
+const { loginUser, registerUser, completeProfile } = require('../services/authService');
 const { success, error } = require('../utils/responses');
 
 /**
@@ -37,6 +37,19 @@ exports.register = async (req, res, next) => {
       consent_health_data,
     });
     return success(res, data, 201);
+  } catch (err) {
+    if (err.status && err.code) {
+      return error(res, err.status, err.code, err.message);
+    }
+    next(err);
+  }
+};
+
+exports.completeProfile = async (req, res, next) => {
+  try {
+    const { name, lastName, phone, birthDate } = req.body;
+    const profile = await completeProfile(req.user, { name, lastName, phone, birthDate });
+    return success(res, { profile });
   } catch (err) {
     if (err.status && err.code) {
       return error(res, err.status, err.code, err.message);

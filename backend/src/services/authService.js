@@ -15,6 +15,36 @@ exports.ageOn = (birth, today = new Date()) => {
   return age;
 };
 
+exports.parseAdultBirthDate = (birthDate, today = new Date()) => {
+  const invalidDate = () => {
+    const err = new Error('Data de nascimento inválida. Use o formato DD/MM/YYYY');
+    err.code = 'INVALID_BIRTH_DATE';
+    err.status = 400;
+    return err;
+  };
+
+  const parts = (birthDate || '').split('/');
+  if (parts.length !== 3) throw invalidDate();
+  const [day, month, year] = parts;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  if (
+    isNaN(date.getTime()) ||
+    date.getDate() !== Number(day) ||
+    date.getMonth() !== Number(month) - 1 ||
+    date.getFullYear() !== Number(year) ||
+    date > today
+  ) {
+    throw invalidDate();
+  }
+  if (exports.ageOn(date, today) < exports.MIN_AGE) {
+    const err = new Error('O Motus é destinado a pessoas com 18 anos ou mais');
+    err.code = 'UNDERAGE';
+    err.status = 400;
+    throw err;
+  }
+  return `${year}-${month}-${day}`;
+};
+
 /**
  * Autentica um usuário existente e retorna a sessão com o perfil.
  * @param {string} email
@@ -82,36 +112,7 @@ exports.registerUser = async ({
   consent_terms,
   consent_health_data,
 }) => {
-  const invalidDate = () => {
-    const err = new Error('Data de nascimento inválida. Use o formato DD/MM/YYYY');
-    err.code = 'INVALID_BIRTH_DATE';
-    err.status = 400;
-    return err;
-  };
-
-  // RNE-015: a data é obrigatória e só maiores de 18 anos concluem o cadastro
-  const parts = (birthDate || '').split('/');
-  if (parts.length !== 3) throw invalidDate();
-  const [day, month, year] = parts;
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
-  const today = new Date();
-  // Rejeita datas que "rolam" para o mês seguinte (ex.: 30/02, 31/04) e datas futuras.
-  if (
-    isNaN(date.getTime()) ||
-    date.getDate() !== Number(day) ||
-    date.getMonth() !== Number(month) - 1 ||
-    date.getFullYear() !== Number(year) ||
-    date > today
-  ) {
-    throw invalidDate();
-  }
-  if (exports.ageOn(date, today) < exports.MIN_AGE) {
-    const err = new Error('O Motus é destinado a pessoas com 18 anos ou mais');
-    err.code = 'UNDERAGE';
-    err.status = 400;
-    throw err;
-  }
-  const parsedBirthDate = `${year}-${month}-${day}`;
+  const parsedBirthDate = exports.parseAdultBirthDate(birthDate);
 
   const { data: session, error: authError } = await createAuthClient().auth.signUp({
     email,
@@ -188,4 +189,75 @@ exports.registerUser = async ({
     },
     profile,
   };
+};
+
+exports.completeProfile = async (user, { name, lastName, phone, birthDate }) => {
+  const { data: existing, error: fetchError } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (fetchError) {
+    const err = new Error('Erro ao buscar perfil');
+    err.code = 'INTERNAL_ERROR';
+    err.status = 500;
+    throw err;
+  }
+
+  let parsedBirthDate;
+  try {
+    parsedBirthDate = exports.parseAdultBirthDate(birthDate);
+  } catch (err) {
+    if (err.code === 'UNDERAGE' && !existing) {
+      const { error: deleteError } = await supabase.auth.admin.deleteUser(user.id);
+      if (deleteError) logger.error({ userId: user.id, deleteError }, 'Falha ao apagar conta de menor');
+    }
+    throw err;
+  }
+
+  const fullName = `${name} ${lastName}`.trim();
+  const consentFields = {
+    birth_date: parsedBirthDate,
+    consent_terms: true,
+    consent_health_data: true,
+    consented_at: new Date().toISOString(),
+  };
+
+  let query;
+  if (existing) {
+    query = supabase
+      .from('user_profiles')
+      .update({
+        ...consentFields,
+        display_name: existing.display_name || name,
+        full_name: existing.full_name || fullName,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('user_id', user.id);
+  } else {
+    query = supabase.from('user_profiles').insert([
+      {
+        user_id: user.id,
+        display_name: name,
+        full_name: fullName,
+        phone: phone || '',
+        level: 1,
+        total_points: 0,
+        has_seen_tutus: false,
+        is_premium: false,
+        ...consentFields,
+      },
+    ]);
+  }
+
+  const { data: profile, error: saveError } = await query.select().single();
+  if (saveError) {
+    logger.error({ userId: user.id, saveError }, 'Falha ao completar perfil');
+    const err = new Error('Erro ao salvar o perfil');
+    err.code = 'INTERNAL_ERROR';
+    err.status = 500;
+    throw err;
+  }
+  return profile;
 };

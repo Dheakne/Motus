@@ -8,7 +8,6 @@ import { useEffect, useState } from "react";
 import { EyeIcon, EyeOffIcon } from "../components/Icons";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   Share,
   StyleSheet,
@@ -17,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { AppPopup, showPopup } from "../components/AppPopup";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "../services/supabase";
 import { birthDateError as getBirthDateError } from "../utils/birthDate";
@@ -73,7 +73,7 @@ export default function EditProfileScreen({ navigation }) {
         }
       }
     } catch (_error) {
-      Alert.alert("Erro", "Não foi possível carregar seus dados");
+      showPopup("Erro", "Não foi possível carregar seus dados");
     } finally {
       setLoading(false);
     }
@@ -95,7 +95,7 @@ export default function EditProfileScreen({ navigation }) {
 
   async function handleSave() {
     if (!name.trim()) {
-      Alert.alert("Erro", "O nome é obrigatório");
+      showPopup("Erro", "O nome é obrigatório");
       return;
     }
 
@@ -132,7 +132,7 @@ export default function EditProfileScreen({ navigation }) {
       setSuccessMessage("Perfil atualizado com sucesso!");
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (_error) {
-      Alert.alert("Erro", "Não foi possível salvar as alterações");
+      showPopup("Erro", "Não foi possível salvar as alterações");
     } finally {
       setSaving(false);
     }
@@ -152,7 +152,7 @@ export default function EditProfileScreen({ navigation }) {
         title: "Exportar meus dados",
       });
     } catch (error) {
-      Alert.alert("Erro", "Não foi possível exportar seus dados.");
+      showPopup("Erro", "Não foi possível exportar seus dados.");
       console.error("Export error:", error);
     } finally {
       setExporting(false);
@@ -173,13 +173,10 @@ export default function EditProfileScreen({ navigation }) {
         routes: [{ name: "Login" }],
       });
     } catch (error) {
-      Alert.alert(
-        "Erro",
-        "Não foi possível excluir a conta. Tente novamente."
-      );
       console.error("Delete error:", error);
       setDeleting(false);
       setShowDeleteConfirm(false);
+      showPopup("Erro", "Não foi possível excluir a conta. Tente novamente.");
     }
   }
 
@@ -349,38 +346,26 @@ export default function EditProfileScreen({ navigation }) {
             <Text style={styles.deleteButtonText}>Excluir minha conta</Text>
           </TouchableOpacity>
 
-          {showDeleteConfirm && (
-            <View style={styles.deleteConfirmBox}>
-              <Text style={styles.deleteConfirmText}>
-                Tem certeza? Todos os seus dados serão permanentemente excluídos. Esta ação não pode ser desfeita.
-              </Text>
-              <View style={styles.deleteConfirmButtons}>
-                <TouchableOpacity
-                  style={styles.cancelButton}
-                  onPress={() => setShowDeleteConfirm(false)}
-                >
-                  <Text style={styles.cancelButtonText}>Cancelar</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.confirmDeleteButton}
-                  onPress={handleDeleteAccount}
-                  disabled={deleting}
-                >
-                  {deleting ? (
-                    <ActivityIndicator color="#fff" size="small" />
-                  ) : (
-                    <Text style={styles.confirmDeleteText} numberOfLines={1}>
-                      Excluir permanentemente
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-
           <View style={{ height: 40 }} />
         </ScrollView>
       </View>
+
+      <AppPopup
+        visible={showDeleteConfirm}
+        tone="danger"
+        title="Excluir minha conta"
+        message="Tem certeza? Todos os seus dados serão permanentemente excluídos. Esta ação não pode ser desfeita."
+        buttons={[
+          { text: "Cancelar", style: "cancel", onPress: () => setShowDeleteConfirm(false) },
+          {
+            text: "Excluir permanentemente",
+            style: "destructive",
+            loading: deleting,
+            onPress: handleDeleteAccount,
+          },
+        ]}
+        onRequestClose={() => setShowDeleteConfirm(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -552,52 +537,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Whyte-Medium",
     lineHeight: 17,
-  },
-  deleteConfirmBox: {
-    backgroundColor: "#FFF5F5",
-    borderRadius: 16,
-    padding: 18,
-    marginTop: 16,
-    borderWidth: 1,
-    borderColor: "#FFCDD2",
-  },
-  deleteConfirmText: {
-    fontSize: 14,
-    fontFamily: "Whyte-Regular",
-    color: "#1C1C1E",
-    lineHeight: 22,
-    marginBottom: 16,
-  },
-  deleteConfirmButtons: {
-    flexDirection: "column",
-    gap: 12,
-  },
-  cancelButton: {
-    width: "100%",
-    height: 48,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#E5E5EA",
-  },
-  cancelButtonText: {
-    color: "#1C1C1E",
-    fontSize: 14,
-    fontFamily: "Whyte-Medium",
-    lineHeight: 15,
-  },
-  confirmDeleteButton: {
-    width: "100%",
-    height: 48,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FF3B30",
-  },
-  confirmDeleteText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    lineHeight: 25,
-    fontFamily: "Whyte-Medium",
   },
 });

@@ -9,7 +9,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Modal,
   ScrollView,
@@ -20,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { showPopup } from "../components/AppPopup";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   createReminder,
@@ -76,7 +76,7 @@ export default function RemindersScreen({ navigation }) {
       return { list, cats };
     } catch (error) {
       console.error("[RemindersScreen] load error:", error);
-      Alert.alert("Erro", "Não foi possível carregar seus lembretes.");
+      showPopup("Erro", "Não foi possível carregar seus lembretes.");
       return null;
     } finally {
       setLoading(false);
@@ -111,7 +111,7 @@ export default function RemindersScreen({ navigation }) {
       await syncScheduledReminders(result.list, result.cats);
     } catch (error) {
       console.error("[RemindersScreen] schedule error:", error);
-      Alert.alert(
+      showPopup(
         "Lembrete salvo, mas não agendado",
         `Não foi possível agendar a notificação neste celular. (${error?.message || error})`,
       );
@@ -123,9 +123,9 @@ export default function RemindersScreen({ navigation }) {
   async function handleTestNotification() {
     try {
       await sendTestNotification(10);
-      Alert.alert("Teste agendado", "Feche ou minimize o app: a notificação chega em 10 segundos.");
+      showPopup("Teste agendado", "Feche ou minimize o app: a notificação chega em 10 segundos.", undefined, { tone: "success" });
     } catch (error) {
-      Alert.alert("Falha no teste", String(error?.message || error));
+      showPopup("Falha no teste", String(error?.message || error));
     } finally {
       refreshDiagnostics();
     }
@@ -139,7 +139,7 @@ export default function RemindersScreen({ navigation }) {
 
   function openNew() {
     if (reminders.length >= MAX_REMINDERS) {
-      Alert.alert("Limite atingido", `Você pode ter até ${MAX_REMINDERS} lembretes.`);
+      showPopup("Limite atingido", `Você pode ter até ${MAX_REMINDERS} lembretes.`);
       return;
     }
     setFormError("");
@@ -195,12 +195,12 @@ export default function RemindersScreen({ navigation }) {
       setReminders((prev) =>
         prev.map((r) => (r.id === reminder.id ? { ...r, enabled: !enabled } : r)),
       );
-      Alert.alert("Erro", "Não foi possível alterar o lembrete.");
+      showPopup("Erro", "Não foi possível alterar o lembrete.");
     }
   }
 
   function handleDelete(reminder) {
-    Alert.alert("Excluir lembrete", "Deseja excluir este lembrete?", [
+    showPopup("Excluir lembrete", "Deseja excluir este lembrete?", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Excluir",
@@ -212,7 +212,7 @@ export default function RemindersScreen({ navigation }) {
             await reloadAndSync();
           } catch (err) {
             console.error("[RemindersScreen] delete error:", err);
-            Alert.alert("Erro", "Não foi possível excluir o lembrete.");
+            showPopup("Erro", "Não foi possível excluir o lembrete.");
           }
         },
       },

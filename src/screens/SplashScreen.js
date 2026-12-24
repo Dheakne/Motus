@@ -22,6 +22,7 @@ import Svg, {
   Stop
 } from 'react-native-svg';
 import { recoveryState } from '../navigation/AppNavigator';
+import { routeAfterLogin } from '../services/googleAuth';
 import { supabase } from '../services/supabase';
 
 // =========================================================
@@ -65,7 +66,12 @@ export default function Splash({
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (cancelled) return;
-        navigation.replace(session ? 'Home' : 'Login');
+        if (!session) {
+          navigation.replace('Login');
+          return;
+        }
+        const route = await routeAfterLogin();
+        if (!cancelled) navigation.replace(route);
       } catch (error) {
         console.error('Erro ao verificar sessão:', error);
         if (!cancelled) navigation.replace('Login');

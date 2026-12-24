@@ -7,7 +7,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { showPopup } from "../components/AppPopup";
 import { SafeAreaView } from "react-native-safe-area-context";
 import WeeklyProgressCard from "../components/WeeklyProgressCard";
 import { supabase } from "../services/supabase";
@@ -102,7 +102,7 @@ export default function ChallengesScreen({ route, navigation }) {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        Alert.alert("Atenção", "Faça login para escolher um exercício.");
+        showPopup("Atenção", "Faça login para escolher um exercício.");
         return;
       }
 
@@ -121,7 +121,7 @@ export default function ChallengesScreen({ route, navigation }) {
         if (insertErr.code === "23505") {
           // Já existe um exercício escolhido para esta semana.
           setHasChosen(true);
-          Alert.alert("Tudo certo", "Você já escolheu um exercício para esta semana.");
+          showPopup("Tudo certo", "Você já escolheu um exercício para esta semana.", undefined, { tone: "success" });
           return;
         }
         if (insertErr.code === "42501") {
@@ -129,7 +129,7 @@ export default function ChallengesScreen({ route, navigation }) {
           return;
         }
         console.error("[ChallengesScreen] choose error:", insertErr);
-        Alert.alert("Erro", "Não foi possível escolher o exercício. Tente novamente.");
+        showPopup("Erro", "Não foi possível escolher o exercício. Tente novamente.");
         return;
       }
 
@@ -138,7 +138,7 @@ export default function ChallengesScreen({ route, navigation }) {
       setHasChosen(true);
     } catch (err) {
       console.error("[ChallengesScreen] choose error:", err);
-      Alert.alert("Erro", "Não foi possível escolher o exercício. Tente novamente.");
+      showPopup("Erro", "Não foi possível escolher o exercício. Tente novamente.");
     } finally {
       setChoosing(false);
     }

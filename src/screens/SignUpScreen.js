@@ -4,7 +4,6 @@
 
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -14,8 +13,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { showPopup } from "../components/AppPopup";
 import { register } from "../api/authApi";
 import { BackIcon, EyeIcon, EyeOffIcon } from "../components/Icons";
+import { authErrorMessage } from "../utils/authErrors";
 import { birthDateError } from "../utils/birthDate";
 
 /**
@@ -42,14 +43,14 @@ export default function SignUpScreen({ navigation }) {
 
   async function handleSignUp() {
     if (!name || !lastName || !email || !password) {
-      Alert.alert("Erro", "Preencha os campos obrigatórios");
+      showPopup("Erro", "Preencha os campos obrigatórios");
       return;
     }
 
     // RNE-015: data obrigatória e idade mínima de 18 anos
     const dateError = birthDateError(birthDate);
     if (dateError) {
-      Alert.alert("Erro no cadastro", dateError);
+      showPopup("Erro no cadastro", dateError);
       return;
     }
 
@@ -67,15 +68,7 @@ export default function SignUpScreen({ navigation }) {
       });
       navigation.reset({ index: 0, routes: [{ name: "Home" }] });
     } catch (err) {
-      const msg =
-        err.error === "EMAIL_ALREADY_EXISTS"
-          ? "Este email já está cadastrado"
-          : err.error === "INVALID_BIRTH_DATE"
-            ? "Data de nascimento inválida. Use o formato DD/MM/AAAA"
-            : err.error === "UNDERAGE"
-              ? "O Motus é destinado a pessoas com 18 anos ou mais"
-              : err.message || "Erro ao criar conta";
-      Alert.alert("Erro no cadastro", msg);
+      showPopup("Erro no cadastro", authErrorMessage(err, "Erro ao criar conta"));
     } finally {
       setLoading(false);
     }
@@ -108,7 +101,7 @@ export default function SignUpScreen({ navigation }) {
         </View>
 
         <View style={styles.form}>
-          <Text style={styles.label}>Nome</Text>
+          <Text style={styles.label}>Nome<Text style={styles.required}> *</Text></Text>
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
@@ -119,7 +112,7 @@ export default function SignUpScreen({ navigation }) {
             />
           </View>
 
-          <Text style={styles.label}>Sobrenome</Text>
+          <Text style={styles.label}>Sobrenome<Text style={styles.required}> *</Text></Text>
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
@@ -130,7 +123,7 @@ export default function SignUpScreen({ navigation }) {
             />
           </View>
 
-          <Text style={styles.label}>Email</Text>
+          <Text style={styles.label}>Email<Text style={styles.required}> *</Text></Text>
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
@@ -143,7 +136,7 @@ export default function SignUpScreen({ navigation }) {
             />
           </View>
 
-          <Text style={styles.label}>Data de nascimento</Text>
+          <Text style={styles.label}>Data de nascimento<Text style={styles.required}> *</Text></Text>
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
@@ -168,7 +161,7 @@ export default function SignUpScreen({ navigation }) {
             />
           </View>
 
-          <Text style={styles.label}>Definir palavra-passe</Text>
+          <Text style={styles.label}>Definir palavra-passe<Text style={styles.required}> *</Text></Text>
           <View style={styles.inputWrapper}>
             <TextInput
               style={[styles.input, styles.inputWithIcon]}
@@ -306,6 +299,9 @@ const styles = StyleSheet.create({
   },
   form: {
     flex: 1,
+  },
+  required: {
+    color: "#FF3B30",
   },
   label: {
     fontSize: 15,
